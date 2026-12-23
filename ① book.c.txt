@@ -1,0 +1,171 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_BOOK 100
+
+typedef struct {
+    char id[20];
+    char name[50];
+    char author[30];
+    int status;   // 0可借阅，1已借出
+} Book;
+
+Book books[MAX_BOOK];
+int count = 0;
+
+void saveFile() {
+    FILE *fp = fopen("book.txt", "w");
+    if (fp == NULL) {
+        printf("保存失败！\n");
+        return;
+    }
+    for (int i = 0; i < count; i++) {
+        fprintf(fp, "%s %s %s %d\n", books[i].id, books[i].name, books[i].author, books[i].status);
+    }
+    fclose(fp);
+}
+
+void loadFile() {
+    FILE *fp = fopen("book.txt", "r");
+    if (fp == NULL) return;
+    while (fscanf(fp, "%s %s %s %d", books[count].id, books[count].name, books[count].author, &books[count].status) != EOF) {
+        count++;
+    }
+    fclose(fp);
+}
+
+void addBook() {
+    if (count >= MAX_BOOK) {
+        printf("图书数量已满！\n");
+        return;
+    }
+    printf("输入图书编号：");
+    scanf("%s", books[count].id);
+    printf("输入书名：");
+    scanf("%s", books[count].name);
+    printf("输入作者：");
+    scanf("%s", books[count].author);
+    books[count].status = 0;
+    count++;
+    saveFile();
+    printf("添加成功！\n");
+}
+
+void showAll() {
+    printf("\n====图书列表====\n");
+    printf("编号\t书名\t作者\t状态\n");
+    for (int i = 0; i < count; i++) {
+        printf("%s\t%s\t%s\t", books[i].id, books[i].name, books[i].author);
+        if (books[i].status == 0)
+            printf("可借阅\n");
+        else
+            printf("已借出\n");
+    }
+}
+
+void searchBook() {
+    char key[20];
+    int find = 0;
+    printf("输入要查找的编号：");
+    scanf("%s", key);
+    for (int i = 0; i < count; i++) {
+        if (strcmp(books[i].id, key) == 0) {
+            printf("找到：%s %s %s 状态：%s\n",
+                   books[i].id, books[i].name, books[i].author,
+                   books[i].status ? "已借出" : "可借阅");
+            find = 1;
+            break;
+        }
+    }
+    if (!find) printf("未找到该图书\n");
+}
+
+void borrowBook() {
+    char key[20];
+    printf("输入借阅图书编号：");
+    scanf("%s", key);
+    for (int i = 0; i < count; i++) {
+        if (strcmp(books[i].id, key) == 0) {
+            if (books[i].status == 1) {
+                printf("该书已经借出！\n");
+                return;
+            }
+            books[i].status = 1;
+            saveFile();
+            printf("借阅成功！\n");
+            return;
+        }
+    }
+    printf("无此图书\n");
+}
+
+void returnBook() {
+    char key[20];
+    printf("输入归还图书编号：");
+    scanf("%s", key);
+    for (int i = 0; i < count; i++) {
+        if (strcmp(books[i].id, key) == 0) {
+            if (books[i].status == 0) {
+                printf("该书未借出！\n");
+                return;
+            }
+            books[i].status = 0;
+            saveFile();
+            printf("归还成功！\n");
+            return;
+        }
+    }
+    printf("无此图书\n");
+}
+
+void delBook() {
+    char key[20];
+    int i, j;
+    printf("输入删除图书编号：");
+    scanf("%s", key);
+    for (i = 0; i < count; i++) {
+        if (strcmp(books[i].id, key) == 0) {
+            for (j = i; j < count - 1; j++) {
+                books[j] = books[j + 1];
+            }
+            count--;
+            saveFile();
+            printf("删除成功\n");
+            return;
+        }
+    }
+    printf("未找到\n");
+}
+
+void menu() {
+    printf("\n====图书借阅管理系统====\n");
+    printf("1 添加图书\n");
+    printf("2 浏览全部图书\n");
+    printf("3 查找图书\n");
+    printf("4 图书借阅\n");
+    printf("5 图书归还\n");
+    printf("6 删除图书\n");
+    printf("0 退出系统\n");
+    printf("请输入选择：");
+}
+
+int main() {
+    int op;
+    loadFile();
+    while (1) {
+        menu();
+        scanf("%d", &op);
+        switch (op) {
+            case 1: addBook(); break;
+            case 2: showAll(); break;
+            case 3: searchBook(); break;
+            case 4: borrowBook(); break;
+            case 5: returnBook(); break;
+            case 6: delBook(); break;
+            case 0: printf("退出系统\n"); exit(0);
+            default: printf("输入错误\n");
+        }
+    }
+    return 0;
+}
